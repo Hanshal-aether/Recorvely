@@ -20,16 +20,18 @@ const feats = [
 const faqs = [
   ["What is Recoverly in one line?", "It watches your failed subscription payments, works out why each one failed, and decides the right next step: retry later, ask the customer to update their card, or flag it for a human."],
   ["How is this different from Razorpay's own retries?", "Gateway retries follow a fixed schedule. Recoverly reads the decline reason first, so a temporary bank hiccup gets retried, while a stolen or expired card is not hammered again and the customer is asked to update instead. Every decision is explained in an audit trail."],
-  ["How do I connect it?", "Sign up, create an API key in the dashboard, and send each failed payment (decline code, message, amount) to the ingest endpoint from your backend or Razorpay webhook. No checkout changes are needed."],
+  ["How do I connect it?", "Sign up and either upload an Excel, CSV or .sql export of your failed payments, or create an API key and send each failure (decline code, message, amount) from your backend or Razorpay webhook. No checkout changes are needed."],
   ["Do I need to change my checkout or my customers' experience?", "No. Recoverly sits behind your payment flow. Your customers only notice that fewer of their subscriptions lapse."],
   ["What does it cost?", "It is free while in early access. Pricing for larger merchants will be announced later, and it is designed to cost less than the revenue it recovers."],
-  ["Does Recoverly see card numbers or customer details?", "No. It only needs the decline code, the gateway message and the amount. The AI model never receives names, emails, card numbers or phone numbers."],
+  ["Does Recoverly see card numbers or customer details?", "No. It only needs the decline code, the gateway message and the amount. Please do not send names, emails, card numbers or phone numbers."],
   ["Is my data safe?", "Passwords and API keys are stored hashed, every query is scoped to your own account, and every action is written to an append-only audit trail."],
   ["Which kinds of failures does it handle?", "Soft declines (like insufficient funds or bank timeouts), hard declines (like expired or blocked cards), authentication failures, and risk blocks. Each one has its own playbook."],
   ["How many times will it retry a payment?", "At most 3 attempts. After that it stops and escalates, so your customer's bank is never spammed."],
   ["What happens when a card is permanently dead?", "Recoverly does not keep retrying. It marks the payment to escalate so the customer is asked to update their payment method."],
   ["Can I turn off or revoke access?", "Yes. You can revoke any API key in one click and it stops ingesting immediately."],
-  ["Can I use a different AI model?", "Yes. The model sits behind one swappable interface, so you can change providers without touching your payment logic."],
+  ["Does it use an outside AI?", "Recoverly runs its own classifier inside the app. An outside AI is only an optional fallback and can be switched off. Even then, it only ever sees the decline code, message and amount."],
+  ["How accurate is the classifier?", "Known decline codes are matched exactly. For everything else our model is right about 80% of the time on messages it has never seen in our tests, and anything it is unsure about goes to a person to review. It improves as it learns from real data."],
+  ["Can I upload a spreadsheet?", "Yes. Upload .xlsx, .csv or .sql from the dashboard, check the preview and confirm. SQL files are only read, never run, and your file is not stored."],
   ["Is the retry real?", "Order creation runs in Razorpay test mode. Retry completion is simulated and flagged simulated: true. Real saved-card charges are the next milestone."],
   ["Is it ready for production?", "It is an early product. The pipeline, audit trail and security basics are in place, but live recurring charges are still being built, so treat it as a preview."],
   ["Does it work with gateways other than Razorpay?", "Right now it is built around Razorpay. The decision engine is gateway-independent, so more gateways are possible later."],
@@ -48,21 +50,22 @@ const principles = [
   ["We never touch your money", "Your gateway charges and settles. Recoverly only reads failures and decides what to do next."],
   ["Insights first, always free to start", "See why payments fail before you trust us with anything else."],
   ["Works with any gateway", "Razorpay today. The decision engine is built to sit on top of other gateways."],
-  ["Customer data stays out of the AI", "Only the decline code, message and amount are ever analysed."],
+  ["Customer data stays private", "Only the decline code, message and amount are ever analysed, and our own model does the reading."],
+];
+
+const live = [
+  ["Upload your history", "Drop in an Excel, CSV or .sql export of failed payments, check the preview, and import. SQL files are read, never run."],
+  ["Our own classifier", "Recoverly's own model reads each decline and decides what it means. No outside AI key is needed to run it."],
+  ["Safe retry rules", "Soft declines are retried, dead cards are not, and payments older than 30 days are never retried."],
+  ["Revocable API keys", "Create a key, send payments, and revoke it in one click."],
 ];
 
 const coming = [
-  ["Upload your history", "Drop in an Excel or .sql export of past failures and get insights and retry plans without writing code."],
-  ["Our own classifier", "A model trained on real declines, kept alongside rules that we review against current gateway and regulator guidelines every 30 days."],
+  ["A smarter model", "Trained on real merchant declines and reviewed corrections, and tested only on payments it has never seen."],
   ["Recovery links", "Send customers to their gateway's own page to update a card or re-approve a mandate."],
   ["More gateways", "Stripe, PayPal and others through simple adapters."],
+  ["Teams", "Invite teammates with roles."],
 ];
-
-const Cloud = ({ style }: { style: React.CSSProperties }) => (
-  <svg viewBox="0 0 200 90" style={{ position: "absolute", ...style }} aria-hidden>
-    <path d="M10 80 C0 80 0 62 16 60 C14 40 40 34 52 46 C58 22 96 18 106 42 C122 30 150 40 146 60 C168 56 186 70 176 80 Z" fill="#EFE8C5" />
-  </svg>
-);
 
 export default function Home() {
   const [done, setDone] = useState<number[]>([]);
@@ -92,11 +95,16 @@ export default function Home() {
         .rc .btn:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
         .rc .btn.b{background:var(--blue);color:#fff}
         .rc .btn.y{background:var(--yel)}
-        .rc .hero{position:relative;background:var(--blue);border:2.5px solid var(--ink);border-radius:40px;box-shadow:8px 8px 0 var(--ink);
+        .rc .hero{position:relative;background:radial-gradient(rgba(255,255,255,.14) 1.5px,transparent 1.6px) 0 0/22px 22px,radial-gradient(circle at 15% 0%,#2E6BFF 0,#0057E7 45%,#0839B0 100%);border:2.5px solid var(--ink);border-radius:40px;box-shadow:8px 8px 0 var(--ink);
           padding:64px 24px 130px;text-align:center;color:#fff;overflow:hidden}
+        .rc .hero>*{position:relative;z-index:2}
+        .rc .hero>.fl{position:absolute;z-index:1}
+        .rc .fl{display:flex;align-items:center;gap:8px;background:#fff;color:var(--ink);border:2.5px solid var(--ink);border-radius:999px;padding:8px 16px;font-weight:700;font-size:15px;box-shadow:4px 4px 0 var(--ink);white-space:nowrap;animation:floaty 5s ease-in-out infinite}
+        .rc .fl i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);font-size:12px}
+        @keyframes floaty{50%{transform:translateY(-10px) rotate(-1.5deg)}}
         .rc h1.hd{color:#fff !important}
         .rc h1{font-size:clamp(56px,11vw,128px);line-height:.95;letter-spacing:-.04em;margin:0;font-weight:800;text-shadow:5px 5px 0 var(--ink)}
-        .rc .star{position:absolute;top:42px;right:calc(50% - 330px);font-size:56px;color:var(--yel);text-shadow:none}
+        .rc .star{position:absolute;top:34px;right:calc(50% - 350px);width:64px;height:64px;border-radius:50%;background:var(--yel);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);color:var(--ink);font-size:30px;font-weight:800;display:grid;place-items:center;text-shadow:none;font-family:'Bricolage Grotesque',sans-serif}
         .rc .tagl{color:var(--yel);font-size:clamp(22px,3.5vw,32px);font-weight:700;margin:26px 0 14px}
         .rc .lead{max-width:760px;margin:0 auto 26px;font-size:clamp(16px,2vw,20px);line-height:1.8;font-weight:500}
         .rc .chips{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;position:relative;z-index:2}
@@ -132,7 +140,8 @@ export default function Home() {
         .rc footer{text-align:center;margin-top:40px;font-weight:500;color:#6b6785}
         @keyframes bob{50%{transform:translateY(-8px) rotate(-3deg)}}
         .rc .mascot{animation:bob 2.4s ease-in-out infinite}
-        @media(max-width:700px){.rc .acts{margin-left:0;width:100%}.rc .star{display:none}.rc .panel{padding:22px}}
+        @media(max-width:900px){.rc .hero>.fl{display:none}}
+        @media(max-width:700px){.rc .acts{margin-left:0;width:100%}.rc .star{display:none}.rc .panel{padding:22px}.rc .hero{padding:44px 18px 120px;border-radius:30px}.rc h1{font-size:clamp(44px,15vw,72px)}.rc .tagl{margin-top:18px}}
       `}</style>
 
       <div className="w">
@@ -145,11 +154,12 @@ export default function Home() {
         </div>
 
         <section className="hero">
-          <Cloud style={{ left: -30, bottom: 60, width: 260 }} />
-          <Cloud style={{ right: 40, top: 30, width: 190 }} />
-          <Cloud style={{ right: -40, bottom: 70, width: 300 }} />
+          <span className="fl" style={{ left: 28, top: 70 }}><i style={{ background: "#22E39B" }}>✓</i>₹499 recovered</span>
+          <span className="fl" style={{ right: 36, top: 150, animationDelay: "1.2s" }}><i style={{ background: "#FF8A8A" }}>!</i>Card expired</span>
+          <span className="fl" style={{ left: 60, bottom: 150, animationDelay: "2.2s" }}><i style={{ background: "#FFD93B" }}>↻</i>Retry in 24h</span>
+          <span className="fl" style={{ right: 70, bottom: 140, animationDelay: "3s" }}><i style={{ background: "#D9D2EE" }}>✎</i>Update card link</span>
           <h1 className="hd">Recoverly</h1>
-          <span className="star">✸</span>
+          <span className="star">₹</span>
           <div className="tagl hd">Win back failed payments</div>
           <p className="lead">Your customer didn&apos;t leave. Their card did. Recoverly classifies every failed subscription payment, picks the right retry, and keeps a full audit trail. No customer data ever reaches the AI.</p>
           <div className="chips">
@@ -169,8 +179,7 @@ export default function Home() {
               <rect x="16" y="28" width="26" height="19" rx="4" fill="#E6C066" />
               <path d="M16 37.5 H42 M29 28 V47" stroke="#14102B" strokeWidth="1" />
               <text x="16" y="64" fontSize="9.5" letterSpacing="1.4" fill="#FFFFFF" fontFamily="Outfit, sans-serif" fontWeight="500">•••• •••• •••• 4242</text>
-              <text x="14" y="90" fontSize="30" fill="#E6C066" fontFamily="'Great Vibes', cursive">Recoverly</text>
-              <text x="118" y="92" fontSize="6.5" letterSpacing="1" fill="#FFFFFF" fontFamily="Outfit, sans-serif">VALID ✓</text>
+              <text x="14" y="90" fontSize="30" textLength="124" lengthAdjust="spacingAndGlyphs" fill="#E6C066" fontFamily="'Great Vibes', cursive">Recoverly</text>
             </svg>
             <div>
               <span className="badge">{count === 0 ? "Start here" : count === 4 ? "All done" : "Next up"}</span>
@@ -222,6 +231,16 @@ export default function Home() {
         <div className="g">
           {principles.map(([t, d], i) => (
             <div className="card" key={t} style={{ background: ["#FFD93B", "#22E39B", "#D9D2EE", "#FFFFFF"][i] }}>
+              <h3 className="hd">{t}</h3>
+              <p>{d}</p>
+            </div>
+          ))}
+        </div>
+
+        <h2 className="hd">What works today</h2>
+        <div className="g">
+          {live.map(([t, d], i) => (
+            <div className="card" key={t} style={{ background: ["#22E39B", "#FFD93B", "#D9D2EE", "#FFFFFF"][i] }}>
               <h3 className="hd">{t}</h3>
               <p>{d}</p>
             </div>

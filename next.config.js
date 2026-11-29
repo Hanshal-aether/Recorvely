@@ -10,7 +10,7 @@ const nextConfig = {
   // normally at runtime instead of bundling them, which sidesteps the
   // issue entirely.
   experimental: {
-    serverComponentsExternalPackages: ["bullmq", "ioredis"],
+    serverComponentsExternalPackages: ["bullmq", "ioredis", "read-excel-file", "unzipper"],
   },
 };
 
