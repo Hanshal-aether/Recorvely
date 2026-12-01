@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import SocialButtons from "@/components/SocialButtons";
 
 function AuthShell({
   title,
@@ -37,7 +38,9 @@ function AuthShell({
         .au .err{background:#FFE1E1;border:2px solid var(--ink);border-radius:12px;padding:10px 12px;font-weight:600;font-size:14px;margin:0}
         .au .foot{margin-top:18px;font-weight:500;color:#55516e}
         .au .foot a{font-weight:700;color:#0057E7;text-decoration:underline}
-        .au .cl{position:absolute;opacity:.95}
+        .au .cl{position:absolute;opacity:.95;z-index:0}
+        .au .logo{position:relative;z-index:2}
+        @media(max-width:700px){.au .cl.t{display:none}}
       `}</style>
       <svg
         className="cl"
@@ -51,7 +54,7 @@ function AuthShell({
         />
       </svg>
       <svg
-        className="cl"
+        className="cl t"
         viewBox="0 0 200 90"
         style={{ right: -30, top: 40, width: 220 }}
         aria-hidden
@@ -78,8 +81,16 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [needCode, setNeedCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    const e = new URLSearchParams(window.location.search).get("error");
+    if (e === "OAuthAccountNotLinked") setError("That email already has an account made another way. Log in the way you signed up.");
+    else if (e === "AccessDenied") setError("Sign-in was not allowed. If you used Google, make sure your email is verified.");
+    else if (e) setError("Sign-in failed. Please try again.");
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -89,13 +100,21 @@ export default function LoginPage() {
       const res = await signIn("credentials", {
         email: email.trim().toLowerCase(),
         password,
+        totp: code,
         redirect: false,
       });
-      if (res?.error) {
+      if (res?.error === "TOTP_REQUIRED") {
+        setNeedCode(true);
+        setError(null);
+      } else if (res?.error) {
         setError(
           res.error === "CredentialsSignin"
             ? "Wrong email or password."
-            : "Server problem, please try again in a moment."
+            : res.error === "TOTP_INVALID"
+              ? "That code is not right. Try the newest code, or use a recovery code."
+              : res.error === "TOO_MANY_ATTEMPTS"
+                ? "Too many tries. Wait a minute and try again."
+                : "Server problem, please try again in a moment."
         );
       } else {
         router.push("/dashboard");
@@ -116,6 +135,7 @@ export default function LoginPage() {
         </>
       }
     >
+      <SocialButtons />
       <form onSubmit={handleSubmit}>
         <div>
           <label>Email</label>
@@ -138,9 +158,24 @@ export default function LoginPage() {
             required
           />
         </div>
+        {needCode && (
+          <div>
+            <label>Authenticator code</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              placeholder="6-digit code or recovery code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              required
+            />
+          </div>
+        )}
         {error && <p className="err">{error}</p>}
         <button type="submit" disabled={loading}>
-          {loading ? "Logging in..." : "Log in"}
+          {loading ? "Logging in..." : needCode ? "Verify and log in" : "Log in"}
         </button>
       </form>
     </AuthShell>

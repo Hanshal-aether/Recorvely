@@ -45,9 +45,15 @@ model Merchant {
   name      String
   createdAt DateTime @default(now())
 
+  // Razorpay webhook connection. The merchant pastes the webhook secret they
+  // chose in their Razorpay dashboard; we store it encrypted (AES-256-GCM).
+  webhookId        String?  @unique // random id that forms their private webhook URL
+  webhookSecretEnc String?
+
   users        User[]
   apiKeys      ApiKey[]
   transactions Transaction[]
+  invites      Invite[]
 }
 
 // A human who logs into the dashboard. Authenticated with a session
@@ -56,10 +62,51 @@ model User {
   id           String   @id @default(cuid())
   email        String   @unique
   passwordHash String
-  role         String   @default("admin") // admin | viewer
+  role         String   @default("admin") // admin | member | viewer
   merchantId   String
   merchant     Merchant @relation(fields: [merchantId], references: [id])
   createdAt    DateTime @default(now())
+
+  // Two-factor authentication (authenticator app codes, RFC 6238).
+  // The secret is stored encrypted; recovery codes are stored as hashes.
+  totpSecretEnc String?
+  totpEnabled   Boolean @default(false)
+  recoveryCodes String? // JSON array of sha256 hashes, one is removed when used
+}
+
+// A pending invitation to join a workspace. Only a hash of the secret link
+// token is stored, so a database leak cannot be used to join a workspace.
+model Invite {
+  id         String    @id @default(cuid())
+  email      String
+  role       String // admin | member | viewer
+  tokenHash  String    @unique
+  merchantId String
+  merchant   Merchant  @relation(fields: [merchantId], references: [id])
+  invitedBy  String?
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([merchantId])
+  @@index([email])
+}
+
+// A person correcting how the system classified a payment. Kept as its own
+// table so corrections can be exported as labelled training data.
+model Correction {
+  id                String   @id @default(cuid())
+  merchantId        String
+  transactionId     String
+  declineCode       String
+  declineMessage    String
+  originalCategory  String
+  correctedCategory String
+  correctedBy       String // user email
+  createdAt         DateTime @default(now())
+
+  @@index([merchantId])
 }
 
 // A machine credential. A merchant's own backend authenticates to
@@ -83,7 +130,7 @@ model ApiKey {
 
 model Transaction {
   id               String   @id @default(cuid())
-  externalId       String   @unique // id from the source payment system
+  externalId       String // id from the source payment system (unique per merchant, see below)
   merchantId       String
   merchant         Merchant @relation(fields: [merchantId], references: [id])
   customerId       String
@@ -103,6 +150,7 @@ model Transaction {
   retryAttempts    RetryAttempt[]
   auditLogs        AuditLog[]
 
+  @@unique([merchantId, externalId]) // two merchants may both have a "pay_123"; one merchant may not repeat it
   @@index([status])
   @@index([declineCode])
   @@index([merchantId])

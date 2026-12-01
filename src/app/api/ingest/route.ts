@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
 
     try {
       const created = await prisma.transaction.upsert({
-        where: { externalId: tx.externalId },
+        where: { merchantId_externalId: { merchantId, externalId: tx.externalId } },
         update: {}, // idempotent: re-posting the same batch doesn't duplicate rows
         create: {
           externalId: tx.externalId,

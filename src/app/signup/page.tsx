@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import SocialButtons from "@/components/SocialButtons";
 
 function AuthShell({
   title,
@@ -37,7 +38,9 @@ function AuthShell({
         .au .err{background:#FFE1E1;border:2px solid var(--ink);border-radius:12px;padding:10px 12px;font-weight:600;font-size:14px;margin:0}
         .au .foot{margin-top:18px;font-weight:500;color:#55516e}
         .au .foot a{font-weight:700;color:#0057E7;text-decoration:underline}
-        .au .cl{position:absolute;opacity:.95}
+        .au .cl{position:absolute;opacity:.95;z-index:0}
+        .au .logo{position:relative;z-index:2}
+        @media(max-width:700px){.au .cl.t{display:none}}
       `}</style>
       <svg
         className="cl"
@@ -51,7 +54,7 @@ function AuthShell({
         />
       </svg>
       <svg
-        className="cl"
+        className="cl t"
         viewBox="0 0 200 90"
         style={{ right: -30, top: 40, width: 220 }}
         aria-hidden
@@ -77,8 +80,21 @@ export default function SignupPage() {
   const [companyName, setCompanyName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [invite, setInvite] = useState<{ token: string; email: string; role: string; workspace: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get("invite");
+    if (!token) return;
+    fetch(`/api/invite/preview?token=${encodeURIComponent(token)}`)
+      .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
+      .then(({ ok, j }) => {
+        if (ok) { setInvite({ token, ...j }); setEmail(j.email); }
+        else setError(j.error ?? "This invite link is not valid.");
+      })
+      .catch(() => setError("Could not check the invite. Try again."));
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -90,7 +106,7 @@ export default function SignupPage() {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ companyName, email: cleanEmail, password }),
+        body: JSON.stringify({ companyName, email: cleanEmail, password, inviteToken: invite?.token }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -113,22 +129,25 @@ export default function SignupPage() {
 
   return (
     <AuthShell
-      title="Create your account"
-      sub="Start recovering failed payments in minutes."
+      title={invite ? "Join your team" : "Create your account"}
+      sub={invite ? `You were invited to ${invite.workspace} as ${invite.role === "admin" ? "an admin" : "a " + invite.role}.` : "Start recovering failed payments in minutes."}
       footer={
         <>
           Already have an account? <Link href="/login">Log in</Link>
         </>
       }
     >
+      {!invite && <SocialButtons />}
       <form onSubmit={handleSubmit}>
-        <div>
-          <label>Company name</label>
-          <input type="text" value={companyName} onChange={(e) => setCompanyName(e.target.value)} required />
-        </div>
+        {!invite && (
+          <div>
+            <label>Company name</label>
+            <input type="text" value={companyName} onChange={(e) => setCompanyName(e.target.value)} required />
+          </div>
+        )}
         <div>
           <label>Email</label>
-          <input type="email" autoCapitalize="none" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="email" autoCapitalize="none" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required readOnly={!!invite} />
         </div>
         <div>
           <label>Password (min 8 characters)</label>

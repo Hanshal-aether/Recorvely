@@ -16,6 +16,7 @@ export async function logAudit(params: {
     | "policy_decided"
     | "action_executed"
     | "escalated"
+    | "corrected"
     | "error";
   payload: Record<string, unknown>;
 }) {

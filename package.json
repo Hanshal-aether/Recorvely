@@ -15,7 +15,9 @@
     "prisma:studio": "prisma studio",
     "ml:data": "python3 ml/gen_data.py",
     "ml:train": "python3 ml/train.py",
-    "ml:check": "python3 ml/parity_test.py && tsx ml/parity_check.ts"
+    "ml:check": "python3 ml/parity_test.py && tsx ml/parity_check.ts",
+    "ml:export-corrections": "tsx scripts/exportCorrections.ts",
+    "team:check": "tsx ml/team_check.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
@@ -26,6 +28,7 @@
     "ioredis": "^5.4.1",
     "next": "^14.2.5",
     "next-auth": "^4.24.7",
+    "qrcode": "^1.5.4",
     "razorpay": "^2.9.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -35,6 +38,7 @@
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20.14.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^18.3.3",
     "prisma": "^5.20.0",
     "typescript": "^5.5.4"

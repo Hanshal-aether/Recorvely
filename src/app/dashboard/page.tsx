@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
+import Link from "next/link";
+import ReviewCard from "@/components/ReviewCard";
 
 type Metrics = {
   totals: { total: number; recovered: number; escalated: number; exhausted: number };
@@ -237,9 +239,14 @@ export default function Dashboard() {
           <p className="eyebrow">Recoverly</p>
           <h1>Payment recovery engine</h1>
         </div>
-        <button onClick={() => signOut({ callbackUrl: "/login" })} className="btn-secondary">
-          Sign out
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Link href="/dashboard/settings" className="btn-secondary" style={{ textDecoration: "none", display: "inline-block" }}>
+            Settings
+          </Link>
+          <button onClick={() => signOut({ callbackUrl: "/login" })} className="btn-secondary">
+            Sign out
+          </button>
+        </div>
       </div>
       <p className="subtitle">
         Classifies failed payments, decides the right recovery action, executes it, and logs
@@ -247,6 +254,8 @@ export default function Dashboard() {
       </p>
 
       <ImportCard />
+
+      <ReviewCard />
 
       <p className="section-title">API keys</p>
       <div className="panel" style={{ padding: 16 }}>
