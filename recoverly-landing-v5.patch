@@ -1,0 +1,158 @@
+diff --git a/src/app/layout.tsx b/src/app/layout.tsx
+index 254abda..fe44346 100644
+--- a/src/app/layout.tsx
++++ b/src/app/layout.tsx
+@@ -5,8 +5,8 @@ import { Inter } from "next/font/google";
+ const inter = Inter({ subsets: ["latin"], display: "swap" });
+ 
+ export const metadata = {
+-  title: "Recoverly — payment recovery engine",
+-  description: "Classify failed payments, decide the right recovery action, and prove it with numbers.",
++  title: "Recoverly — see why your payments fail",
++  description: "Failed-payment insights for subscription businesses. See why each payment failed and what to do about it. Free to start; never touches your money.",
+ };
+ 
+ export default function RootLayout({ children }: { children: React.ReactNode }) {
+diff --git a/src/app/page.tsx b/src/app/page.tsx
+index f428746..c0162fe 100644
+--- a/src/app/page.tsx
++++ b/src/app/page.tsx
+@@ -6,36 +6,37 @@ import Link from "next/link";
+ const steps = [
+   { n: "01", t: "Ingest", d: "Your Razorpay webhook or our API sends every failed payment in real time.", c: "#FFD93B" },
+   { n: "02", t: "Classify", d: "Rules read the decline code first. The AI only sees code, message and amount. Never customer data.", c: "#22E39B" },
+-  { n: "03", t: "Decide", d: "Soft declines get scheduled retries. Hard declines ask the customer to update their card.", c: "#D9D2EE" },
+-  { n: "04", t: "Recover", d: "Every step lands in an audit trail you can read like a timeline.", c: "#FFFFFF" },
++  { n: "03", t: "Decide", d: "Soft declines are planned for a later retry. Hard declines recommend asking the customer to update their card.", c: "#D9D2EE" },
++  { n: "04", t: "Act", d: "You see what to do about each failure, with every step in a readable audit trail. Live retries are still being built.", c: "#FFFFFF" },
+ ];
+ 
+ const feats = [
+   ["Retry policy engine", "Soft decline, hard decline, auth failure, risk block. Each has its own playbook and a hard stop after 3 attempts."],
+-  ["Zero-PII AI", "One swappable interface. Change the model without touching business logic."],
++  ["Zero customer data", "Only the decline code, the gateway message and the amount are read. No names, emails or cards."],
+   ["Revocable API keys", "Hashed, shown once, revoked in one click. Revoked keys stop ingesting instantly."],
+-  ["Multi-tenant", "Every query is scoped to a merchant. No cross-account leaks."],
++  ["Teams, 2FA and sign-in", "Invite teammates as admin, member or viewer. Authenticator-app two-factor, plus Google sign-in. Every query is scoped to your workspace."],
+ ];
+ 
+ const faqs = [
+   ["What is Recoverly in one line?", "It watches your failed subscription payments, works out why each one failed, and decides the right next step: retry later, ask the customer to update their card, or flag it for a human."],
+   ["How is this different from Razorpay's own retries?", "Gateway retries follow a fixed schedule. Recoverly reads the decline reason first, so a temporary bank hiccup gets retried, while a stolen or expired card is not hammered again and the customer is asked to update instead. Every decision is explained in an audit trail."],
+-  ["How do I connect it?", "Sign up and either upload an Excel, CSV or .sql export of your failed payments, or create an API key and send each failure (decline code, message, amount) from your backend or Razorpay webhook. No checkout changes are needed."],
++  ["How do I connect it?", "Sign up, then either upload an Excel, CSV or .sql export of your failed payments, or open Settings and choose Connect Razorpay. You get a private webhook URL and a secret to paste into Razorpay, with no code. Developers can also send failures with an API key. No checkout changes are needed."],
+   ["Do I need to change my checkout or my customers' experience?", "No. Recoverly sits behind your payment flow. Your customers only notice that fewer of their subscriptions lapse."],
+   ["What does it cost?", "It is free while in early access. Pricing for larger merchants will be announced later, and it is designed to cost less than the revenue it recovers."],
+   ["Does Recoverly see card numbers or customer details?", "No. It only needs the decline code, the gateway message and the amount. Please do not send names, emails, card numbers or phone numbers."],
+-  ["Is my data safe?", "Passwords and API keys are stored hashed, every query is scoped to your own account, and every action is written to an append-only audit trail."],
++  ["Is my data safe?", "Passwords and API keys are stored hashed, webhook and two-factor secrets are stored encrypted, every query is scoped to your own workspace, and every action is written to an append-only audit trail."],
+   ["Which kinds of failures does it handle?", "Soft declines (like insufficient funds or bank timeouts), hard declines (like expired or blocked cards), authentication failures, and risk blocks. Each one has its own playbook."],
+   ["How many times will it retry a payment?", "At most 3 attempts. After that it stops and escalates, so your customer's bank is never spammed."],
+   ["What happens when a card is permanently dead?", "Recoverly does not keep retrying. It marks the payment to escalate so the customer is asked to update their payment method."],
+   ["Can I turn off or revoke access?", "Yes. You can revoke any API key in one click and it stops ingesting immediately."],
+   ["Does it use an outside AI?", "Recoverly runs its own classifier inside the app. An outside AI is only an optional fallback and can be switched off. Even then, it only ever sees the decline code, message and amount."],
+-  ["How accurate is the classifier?", "Known decline codes are matched exactly. For everything else our model is right about 80% of the time on messages it has never seen in our tests, and anything it is unsure about goes to a person to review. It improves as it learns from real data."],
++  ["How accurate is the classifier?", "Known decline codes are matched exactly. For other messages, our model got about 81% right on messages from public gateway documentation that it had not seen in training. We have not yet measured it on merchant data, so treat that as a starting point. Anything it is unsure about goes to a person to review, and every correction you make is saved so the model can improve."],
+   ["Can I upload a spreadsheet?", "Yes. Upload .xlsx, .csv or .sql from the dashboard, check the preview and confirm. SQL files are only read, never run, and your file is not stored."],
+-  ["Is the retry real?", "Order creation runs in Razorpay test mode. Retry completion is simulated and flagged simulated: true. Real saved-card charges are the next milestone."],
++  ["Is the retry real?", "Not yet. Recoverly decides and records what should happen, but completing a retry is simulated and flagged simulated: true, and the Recovered figure on the dashboard is simulated too. Real recovery through your gateway is the next milestone."],
++  ["Does it follow Indian recurring-payment rules?", "Live retries are off today. Before we turn them on we will check the RBI e-mandate framework (2026) and your gateway's own rules, including the 24-hour pre-debit notice and the amount limits above which a customer must authenticate again."],
+   ["Is it ready for production?", "It is an early product. The pipeline, audit trail and security basics are in place, but live recurring charges are still being built, so treat it as a preview."],
+   ["Does it work with gateways other than Razorpay?", "Right now it is built around Razorpay. The decision engine is gateway-independent, so more gateways are possible later."],
+-  ["Can my team use it together?", "Each account has an admin login today. Inviting teammates with roles is on the roadmap."],
++  ["Can my team use it together?", "Yes. Invite teammates from Settings as admin, member or viewer. You can turn on two-factor sign-in with an authenticator app, and sign in with Google."],
+   ["Who is it for?", "Any Razorpay merchant with monthly subscriptions losing customers to failed charges."],
+ ];
+ 
+@@ -43,7 +44,7 @@ const stepInfo = [
+   { n: 1, t: "Create your account", m: "Takes about a minute", cta: "Get started free", href: "/signup" },
+   { n: 2, t: "Create your API key", m: "Dashboard → API keys", cta: "Open dashboard", href: "/dashboard" },
+   { n: 3, t: "Send your first failed payment", m: "From your backend or a webhook", cta: "Open dashboard", href: "/dashboard" },
+-  { n: 4, t: "Win back your first payment", m: "Watch it appear in your audit trail", cta: "Open dashboard", href: "/dashboard" },
++  { n: 4, t: "See why your first payments failed", m: "Reasons and next steps, in your audit trail", cta: "Open dashboard", href: "/dashboard" },
+ ];
+ 
+ const principles = [
+@@ -56,15 +57,19 @@ const principles = [
+ const live = [
+   ["Upload your history", "Drop in an Excel, CSV or .sql export of failed payments, check the preview, and import. SQL files are read, never run."],
+   ["Our own classifier", "Recoverly's own model reads each decline and decides what it means. No outside AI key is needed to run it."],
+-  ["Safe retry rules", "Soft declines are retried, dead cards are not, and payments older than 30 days are never retried."],
++  ["Connect Razorpay, no code", "Paste a private webhook URL into Razorpay and failed payments arrive on their own, signature-checked."],
++  ["Teams and roles", "Invite teammates as admin, member or viewer. Rename your workspace or delete it any time."],
++  ["Two-factor and Google sign-in", "Authenticator-app codes with recovery codes, plus Google sign-in."],
++  ["Correct the model", "See a payment we labelled wrongly? One click saves the right label to train from."],
++  ["Safe retry rules", "Soft declines are planned for retry, dead cards are not, and payments older than 30 days are never retried."],
+   ["Revocable API keys", "Create a key, send payments, and revoke it in one click."],
+ ];
+ 
+ const coming = [
++  ["Real recovery", "Live retries and update-card links through your gateway, only after the RBI rules and your gateway's terms are checked."],
++  ["Proof in rupees", "A ledger of what we recommended and what happened, with a control group, so recovered money is measured honestly."],
+   ["A smarter model", "Trained on real merchant declines and reviewed corrections, and tested only on payments it has never seen."],
+-  ["Recovery links", "Send customers to their gateway's own page to update a card or re-approve a mandate."],
+   ["More gateways", "Stripe, PayPal and others through simple adapters."],
+-  ["Teams", "Invite teammates with roles."],
+ ];
+ 
+ export default function Home() {
+@@ -154,19 +159,19 @@ export default function Home() {
+         </div>
+ 
+         <section className="hero">
+-          <span className="fl" style={{ left: 28, top: 70 }}><i style={{ background: "#22E39B" }}>✓</i>₹499 recovered</span>
++          <span className="fl" style={{ left: 28, top: 70 }}><i style={{ background: "#22E39B" }}>✓</i>Reason found</span>
+           <span className="fl" style={{ right: 36, top: 150, animationDelay: "1.2s" }}><i style={{ background: "#FF8A8A" }}>!</i>Card expired</span>
+           <span className="fl" style={{ left: 60, bottom: 150, animationDelay: "2.2s" }}><i style={{ background: "#FFD93B" }}>↻</i>Retry in 24h</span>
+           <span className="fl" style={{ right: 70, bottom: 140, animationDelay: "3s" }}><i style={{ background: "#D9D2EE" }}>✎</i>Update card link</span>
+           <h1 className="hd">Recoverly</h1>
+           <span className="star">₹</span>
+-          <div className="tagl hd">Win back failed payments</div>
+-          <p className="lead">Your customer didn&apos;t leave. Their card did. Recoverly classifies every failed subscription payment, picks the right retry, and keeps a full audit trail. No customer data ever reaches the AI.</p>
++          <div className="tagl hd">See why your payments fail</div>
++          <p className="lead">Your customer didn&apos;t leave. Their card did. Recoverly reads every failed subscription payment, tells you why it failed and what to do about it, and keeps a full audit trail. It never touches your money, and it needs no customer details.</p>
+           <div className="chips">
+-            <span className="chip" style={{ background: "#fff" }}>4 steps</span>
+-            <span className="chip" style={{ background: "var(--grn)" }}>0 PII to AI</span>
+-            <span className="chip" style={{ background: "var(--yel)" }}>3 retries max</span>
+-            <span className="chip" style={{ background: "var(--lav)" }}>Full audit trail</span>
++            <span className="chip" style={{ background: "#fff" }}>Free to start</span>
++            <span className="chip" style={{ background: "var(--grn)" }}>Zero PII</span>
++            <span className="chip" style={{ background: "var(--yel)" }}>2FA + teams</span>
++            <span className="chip" style={{ background: "var(--lav)" }}>Audit trail</span>
+           </div>
+         </section>
+ 
+@@ -185,9 +190,9 @@ export default function Home() {
+               <span className="badge">{count === 0 ? "Start here" : count === 4 ? "All done" : "Next up"}</span>
+               <h3 className="pt hd">
+                 <small>{next ? "0" + next.n : "04"}</small>
+-                {next ? next.t : "You have recovered your first payment"}
++                {next ? next.t : "You have seen your first results"}
+               </h3>
+-              <div className="meta">{next ? next.m : "Keep an eye on your dashboard for new recoveries"}</div>
++              <div className="meta">{next ? next.m : "Keep an eye on your dashboard for new failures"}</div>
+             </div>
+             <div className="acts">
+               <Link className="btn b" href={next ? next.href : "/dashboard"}>{next ? next.cta : "Open dashboard"}</Link>
+@@ -222,9 +227,9 @@ export default function Home() {
+           ))}
+         </div>
+ 
+-        <h2 className="hd">What this honestly doesn&apos;t do</h2>
++        <h2 className="hd">What this honestly doesn&apos;t do yet</h2>
+         <div className="honest">
+-          <b>Retry completion is simulated today.</b> Order creation runs against Razorpay test mode and the final charge is flagged <b>simulated: true</b>. Real saved-card recurring charges are next on the roadmap.
++          <b>Live retries are not running yet.</b> Today Recoverly tells you why each payment failed and what to do about it. Retry completion is simulated and flagged <b>simulated: true</b>, and so is the Recovered figure on the dashboard. The classifier has been checked on public gateway documentation, not yet on merchant data, so treat early results as a second opinion. Real recovery through your gateway comes next, after the RBI rules and your gateway&apos;s terms are checked.
+         </div>
+ 
+         <h2 className="hd">What we stand for</h2>
+@@ -240,7 +245,7 @@ export default function Home() {
+         <h2 className="hd">What works today</h2>
+         <div className="g">
+           {live.map(([t, d], i) => (
+-            <div className="card" key={t} style={{ background: ["#22E39B", "#FFD93B", "#D9D2EE", "#FFFFFF"][i] }}>
++            <div className="card" key={t} style={{ background: ["#22E39B", "#FFD93B", "#D9D2EE", "#FFFFFF"][i % 4] }}>
+               <h3 className="hd">{t}</h3>
+               <p>{d}</p>
+             </div>

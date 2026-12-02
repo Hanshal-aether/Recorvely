@@ -5,8 +5,8 @@ import { Inter } from "next/font/google";
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 
 export const metadata = {
-  title: "Recoverly — payment recovery engine",
-  description: "Classify failed payments, decide the right recovery action, and prove it with numbers.",
+  title: "Recoverly — see why your payments fail",
+  description: "Failed-payment insights for subscription businesses. See why each payment failed and what to do about it. Free to start; never touches your money.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
