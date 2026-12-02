@@ -4,6 +4,15 @@ import { useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
 import ReviewCard from "@/components/ReviewCard";
+import GetStarted from "@/components/GetStarted";
+
+const CATEGORY_LABEL: Record<string, string> = {
+  soft_decline: "Soft decline · try again later",
+  hard_decline: "Hard decline · needs a new card",
+  auth_failure: "Authentication failure",
+  risk_block: "Risk block · fraud check",
+  unknown: "Needs a human look",
+};
 
 type Metrics = {
   totals: { total: number; recovered: number; escalated: number; exhausted: number };
@@ -166,6 +175,7 @@ export default function Dashboard() {
   const [revokeTarget, setRevokeTarget] = useState<ApiKey | null>(null);
   const [confirmText, setConfirmText] = useState("");
   const [revoking, setRevoking] = useState(false);
+  const [settings, setSettings] = useState<any>(null);
 
   useEffect(() => {
     async function load() {
@@ -178,6 +188,7 @@ export default function Dashboard() {
     }
     load();
     loadKeys();
+    fetch("/api/settings").then((r) => (r.ok ? r.json() : null)).then((j) => j && setSettings(j)).catch(() => {});
     const interval = setInterval(load, 5000);
     return () => clearInterval(interval);
   }, []);
@@ -233,31 +244,106 @@ export default function Dashboard() {
     revokeTarget !== null && confirmText.trim() === revokeTarget.keyPrefix;
 
   return (
+    <div className="app">
     <div className="container">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+      <header className="dash-hero">
         <div>
-          <p className="eyebrow">Recoverly</p>
-          <h1>Payment recovery engine</h1>
+          <span className="pill">RECOVERLY</span>
+          <h1>{settings ? settings.workspace.name : "Your workspace"}</h1>
+          <p>
+            {metrics && metrics.totals.total > 0
+              ? `${metrics.totals.total} failed payment${metrics.totals.total === 1 ? "" : "s"} analysed so far. Here is what we found and what to do next.`
+              : "Bring in your failed payments and we will tell you why each one failed and what to do about it."}
+          </p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <Link href="/dashboard/settings" className="btn-secondary" style={{ textDecoration: "none", display: "inline-block" }}>
-            Settings
-          </Link>
-          <button onClick={() => signOut({ callbackUrl: "/login" })} className="btn-secondary">
-            Sign out
-          </button>
+        <div className="nav">
+          <Link href="/dashboard/settings" className="btn-secondary">Settings</Link>
+          <button onClick={() => signOut({ callbackUrl: "/login" })} className="btn-secondary">Sign out</button>
         </div>
-      </div>
-      <p className="subtitle">
-        Classifies failed payments, decides the right recovery action, executes it, and logs
-        every step. Live view, refreshes every 5s.
-      </p>
+      </header>
 
-      <ImportCard />
+      <GetStarted totalPayments={metrics?.totals.total ?? 0} settings={settings} />
 
-      <ReviewCard />
+      <div id="import"><ImportCard /></div>
 
-      <p className="section-title">API keys</p>
+      <div id="review"><ReviewCard /></div>
+
+      {!metrics ? (
+        <div className="empty-state">Loading your numbers…</div>
+      ) : (
+        <>
+          <div className="stat-grid">
+            <div className="stat-card">
+              <div className="stat-label">Recovered</div>
+              <div className="stat-value accent">{formatRupees(metrics.amountRecoveredPaise)}</div>
+              <div className="stat-note">Simulated until live retries launch</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Recovery rate</div>
+              <div className="stat-value">{(metrics.recoveryRate * 100).toFixed(1)}%</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Retries avoided</div>
+              <div className="stat-value warn">{metrics.retriesAvoided}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Needs attention</div>
+              <div className="stat-value danger">{metrics.totals.escalated}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Payments analysed</div>
+              <div className="stat-value">{metrics.totals.total}</div>
+            </div>
+          </div>
+
+          <p className="section-title">Why payments fail</p>
+          <div className="panel">
+            {metrics.byCategory.length === 0 ? (
+              <div className="empty-state">Nothing yet. Upload a file above and the reasons will show up here.</div>
+            ) : (
+              (() => {
+                const max = Math.max(...metrics.byCategory.map((r) => r._count.category));
+                return metrics.byCategory.map((row) => (
+                  <div className="cat-row" key={row.category}>
+                    <b>{CATEGORY_LABEL[row.category] ?? row.category}</b>
+                    <div className="bar"><i style={{ width: `${(row._count.category / max) * 100}%` }} /></div>
+                    <span style={{ fontWeight: 700, textAlign: "right" }}>{row._count.category}</span>
+                  </div>
+                ));
+              })()
+            )}
+          </div>
+
+          <p className="section-title">Activity feed <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-dim)" }}>· every step, newest first</span></p>
+          <div className="panel">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Event</th>
+                  <th>Transaction</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                {metrics.recentAuditEvents.length === 0 ? (
+                  <tr><td colSpan={4} className="empty-state">Nothing here yet. Upload a file above and every step will show up here.</td></tr>
+                ) : (
+                  metrics.recentAuditEvents.map((event) => (
+                    <tr key={event.id}>
+                      <td>{new Date(event.createdAt).toLocaleTimeString()}</td>
+                      <td><span className={`badge ${event.eventType}`}>{event.eventType}</span></td>
+                      <td>{event.transactionId?.slice(0, 10) ?? "—"}</td>
+                      <td>{summarize(event.eventType, event.payload)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      <p className="section-title">API keys <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-dim)" }}>· for developers who send payments from their own code</span></p>
       <div className="panel" style={{ padding: 16 }}>
         <button
           onClick={() => setShowAuthInfo((v) => !v)}
@@ -315,7 +401,7 @@ export default function Dashboard() {
           </thead>
           <tbody>
             {apiKeys.length === 0 ? (
-              <tr><td colSpan={5} className="empty-state">No keys yet — generate one to start sending data</td></tr>
+              <tr><td colSpan={5} className="empty-state">No keys yet. You only need one if you send payments from your own code.</td></tr>
             ) : (
               apiKeys.map((k) => (
                 <tr key={k.id}>
@@ -414,86 +500,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      {!metrics ? (
-        <div className="empty-state">Loading metrics — run the seed script and worker to see data here.</div>
-      ) : (
-        <>
-          <div className="stat-grid">
-            <div className="stat-card">
-              <div className="stat-label">Amount recovered</div>
-              <div className="stat-value accent">{formatRupees(metrics.amountRecoveredPaise)}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-label">Recovery rate</div>
-              <div className="stat-value">{(metrics.recoveryRate * 100).toFixed(1)}%</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-label">Retries avoided</div>
-              <div className="stat-value warn">{metrics.retriesAvoided}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-label">Escalated</div>
-              <div className="stat-value danger">{metrics.totals.escalated}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-label">Total processed</div>
-              <div className="stat-value">{metrics.totals.total}</div>
-            </div>
-          </div>
-
-          <p className="section-title">Failures by category</p>
-          <div className="panel">
-            <table>
-              <thead>
-                <tr>
-                  <th>Category</th>
-                  <th>Count</th>
-                </tr>
-              </thead>
-              <tbody>
-                {metrics.byCategory.length === 0 ? (
-                  <tr><td colSpan={2} className="empty-state">No classifications yet</td></tr>
-                ) : (
-                  metrics.byCategory.map((row) => (
-                    <tr key={row.category}>
-                      <td>{row.category}</td>
-                      <td>{row._count.category}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <p className="section-title">Live audit trail (last 25 events)</p>
-          <div className="panel">
-            <table>
-              <thead>
-                <tr>
-                  <th>Time</th>
-                  <th>Event</th>
-                  <th>Transaction</th>
-                  <th>Detail</th>
-                </tr>
-              </thead>
-              <tbody>
-                {metrics.recentAuditEvents.length === 0 ? (
-                  <tr><td colSpan={4} className="empty-state">No events yet — ingest a batch to get started</td></tr>
-                ) : (
-                  metrics.recentAuditEvents.map((event) => (
-                    <tr key={event.id}>
-                      <td>{new Date(event.createdAt).toLocaleTimeString()}</td>
-                      <td><span className={`badge ${event.eventType}`}>{event.eventType}</span></td>
-                      <td>{event.transactionId?.slice(0, 10) ?? "—"}</td>
-                      <td>{summarize(event.eventType, event.payload)}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+    </div>
     </div>
   );
 }

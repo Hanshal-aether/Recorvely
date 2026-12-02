@@ -12,7 +12,7 @@ type Settings = {
   razorpay: { connected: boolean; url: string | null };
 };
 
-const input: React.CSSProperties = { border: "1px solid var(--border)", borderRadius: 10, padding: "9px 12px", fontSize: 15, background: "#fff", color: "var(--text)", minWidth: 0 };
+const input: React.CSSProperties = { border: "2px solid var(--ink)", borderRadius: 12, padding: "9px 12px", fontSize: 15, background: "#fff", color: "var(--text)", minWidth: 0 };
 const row: React.CSSProperties = { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" };
 const note: React.CSSProperties = { color: "var(--text-dim)", fontSize: 13, margin: "6px 0 0" };
 const roleHelp = "Admin: everything. Member: import, correct labels, view. Viewer: view only.";
@@ -47,21 +47,25 @@ export default function SettingsPage() {
   const isAdmin = s.me.role === "admin";
 
   return (
+    <div className="app">
     <div className="container">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
+      <header className="dash-hero">
         <div>
-          <p className="eyebrow">Recoverly</p>
-          <h1>Settings</h1>
+          <span className="pill">SETTINGS</span>
+          <h1>{s.workspace.name}</h1>
+          <p>Signed in as {s.me.email} · {s.me.role}. Manage your team, security and connections here.</p>
         </div>
-        <Link href="/dashboard" className="btn-secondary" style={{ textDecoration: "none" }}>Back to dashboard</Link>
-      </div>
-      <p className="subtitle">Signed in as {s.me.email} · {s.me.role}</p>
+        <div className="nav">
+          <Link href="/dashboard" className="btn-secondary">Back to dashboard</Link>
+        </div>
+      </header>
 
       <WorkspaceCard s={s} isAdmin={isAdmin} reload={load} />
       <TeamCard s={s} isAdmin={isAdmin} reload={load} />
       <SecurityCard s={s} reload={load} />
       <RazorpayCard s={s} isAdmin={isAdmin} reload={load} />
       <DangerCard s={s} isAdmin={isAdmin} />
+    </div>
     </div>
   );
 }
@@ -112,7 +116,7 @@ function TeamCard({ s, isAdmin, reload }: { s: Settings; isAdmin: boolean; reloa
 
   return (
     <>
-      <p className="section-title">Team</p>
+      <p className="section-title" id="team">Team</p>
       <div className="panel" style={{ padding: 16, marginBottom: 28 }}>
         {s.members.map((m) => (
           <div key={m.id} style={{ ...row, justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
@@ -183,7 +187,7 @@ function SecurityCard({ s, reload }: { s: Settings; reload: () => void }) {
 
   return (
     <>
-      <p className="section-title">Security · two-factor authentication</p>
+      <p className="section-title" id="security">Security · two-factor authentication</p>
       <div className="panel" style={{ padding: 16, marginBottom: 28 }}>
         {!s.me.usesPassword && <p style={{ margin: 0 }}>You sign in with Google or Microsoft, so turn on two-step verification in that account. It then protects Recoverly too.</p>}
         {s.me.usesPassword && !s.me.totpEnabled && !setup && !codes && (
@@ -247,7 +251,7 @@ function RazorpayCard({ s, isAdmin, reload }: { s: Settings; isAdmin: boolean; r
   }
   return (
     <>
-      <p className="section-title">Connect Razorpay (no code)</p>
+      <p className="section-title" id="razorpay">Connect Razorpay (no code)</p>
       <div className="panel" style={{ padding: 16, marginBottom: 28 }}>
         <p style={{ margin: "0 0 10px" }}>Status: <b>{s.razorpay.connected ? "connected" : "not connected"}</b>. We never touch money. Razorpay only tells us when a payment fails.</p>
         {isAdmin ? (
