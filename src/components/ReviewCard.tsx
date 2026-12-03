@@ -15,7 +15,7 @@ const pretty = (c: string) => c.replace(/_/g, " ");
  * "Correct this classification". Shows the payments the system was least sure about.
  * A person picks the right category; that label is saved and can be exported as training data.
  */
-export default function ReviewCard() {
+export default function ReviewCard({ canCorrect = true }: { canCorrect?: boolean }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [count, setCount] = useState(0);
   const [msg, setMsg] = useState<string | null>(null);
@@ -52,13 +52,14 @@ export default function ReviewCard() {
             <div style={{ fontSize: 13, margin: "4px 0 8px", color: "var(--text-dim)" }}>
               We said <b style={{ color: "var(--text)" }}>{pretty(i.category)}</b> ({Math.round(i.confidence * 100)}% sure, by {i.method}). What is it really?
             </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {!canCorrect && <div style={{ fontSize: 13, color: "var(--text-dim)" }}>View only. Ask an admin to make you a member to correct labels.</div>}
+            {canCorrect && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {CATS.map(([v, label]) => (
                 <button key={v} className={v === i.category ? "btn-primary" : "btn-secondary"} disabled={busy === i.transactionId} onClick={() => save(i.transactionId, v)} style={{ fontSize: 13, padding: "6px 10px" }}>
                   {v === i.category ? "Yes, " : ""}{label}
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
         ))}
         {items && items.length > 5 && <p style={{ margin: "10px 0 0", color: "var(--text-dim)", fontSize: 13 }}>{items.length - 5} more waiting.</p>}

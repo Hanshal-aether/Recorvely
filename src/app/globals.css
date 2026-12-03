@@ -309,3 +309,7 @@ tr:hover td {
 .app .track{flex:1;height:18px;border:2.5px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
 .app .track i{display:block;height:100%;background:var(--grn);border-right:2.5px solid var(--ink);transition:width .4s}
 @media(max-width:700px){.app .dash-hero{padding:22px 18px}.app .cat-row{grid-template-columns:1fr 1fr 34px}}
+
+/* Wide tables scroll sideways inside their card instead of being cut off on phones. */
+.app .panel{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.app .panel table{min-width:560px}

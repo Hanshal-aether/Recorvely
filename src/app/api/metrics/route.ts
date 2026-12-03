@@ -1,18 +1,15 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requirePermission, isResponse } from "@/lib/session";
 import { prisma } from "@/lib/db";
 
 // Every query below is filtered by merchantId from the session - this is
 // the enforcement point for multi-tenancy on the read side. A logged-in
 // user only ever sees their own merchant's numbers, never anyone else's.
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  const merchantId = (session?.user as any)?.merchantId as string | undefined;
-
-  if (!merchantId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  // Read from the database each time, so a removed teammate loses access at once.
+  const auth = await requirePermission("read");
+  if (isResponse(auth)) return auth;
+  const merchantId = auth.merchantId;
 
   const [total, recovered, escalated, exhausted] = await Promise.all([
     prisma.transaction.count({ where: { merchantId } }),

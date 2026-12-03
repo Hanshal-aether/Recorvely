@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requirePermission, isResponse } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { failureQueue } from "@/lib/queue";
 import { isRateLimited } from "@/lib/rateLimit";
@@ -17,9 +16,10 @@ export const maxDuration = 60;
  * Files are parsed in memory and never stored. .sql files are never executed.
  */
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  const merchantId = (session?.user as any)?.merchantId as string | undefined;
-  if (!merchantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // Viewers can look but not upload. The role is read from the database on every call.
+  const auth = await requirePermission("import");
+  if (isResponse(auth)) return auth;
+  const merchantId = auth.merchantId;
 
   if (isRateLimited(`import:${merchantId}`)) {
     return NextResponse.json({ error: "Too many uploads. Wait a minute and try again." }, { status: 429 });

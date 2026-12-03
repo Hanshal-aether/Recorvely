@@ -1,18 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requirePermission, isResponse } from "@/lib/session";
 import { prisma } from "@/lib/db";
 
 export async function DELETE(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  const session = await getServerSession(authOptions);
-  const merchantId = (session?.user as any)?.merchantId as string | undefined;
-
-  if (!merchantId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requirePermission("manageKeys");
+  if (isResponse(auth)) return auth;
+  const merchantId = auth.merchantId;
 
   // Load first and check ownership explicitly - never trust that an id
   // belongs to the caller just because they're logged in as someone.

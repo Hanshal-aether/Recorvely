@@ -176,6 +176,8 @@ export default function Dashboard() {
   const [confirmText, setConfirmText] = useState("");
   const [revoking, setRevoking] = useState(false);
   const [settings, setSettings] = useState<any>(null);
+  const role: string | undefined = settings?.me?.role;
+  const isAdmin = !role || role === "admin";
 
   useEffect(() => {
     async function load() {
@@ -264,9 +266,20 @@ export default function Dashboard() {
 
       <GetStarted totalPayments={metrics?.totals.total ?? 0} settings={settings} />
 
-      <div id="import"><ImportCard /></div>
+      <div id="import">
+        {role === "viewer" ? (
+          <>
+            <p className="section-title">Import payment history</p>
+            <div className="panel" style={{ padding: 16 }}>
+              <p style={{ margin: 0, color: "var(--text-dim)" }}>Your role is viewer, so you can look but not upload. Ask an admin to make you a member.</p>
+            </div>
+          </>
+        ) : (
+          <ImportCard />
+        )}
+      </div>
 
-      <div id="review"><ReviewCard /></div>
+      <div id="review"><ReviewCard canCorrect={role !== "viewer"} /></div>
 
       {!metrics ? (
         <div className="empty-state">Loading your numbers…</div>
@@ -386,9 +399,13 @@ export default function Dashboard() {
             </div>
           </div>
         )}
-        <button onClick={createKey} className="btn-primary" style={{ marginBottom: 12 }}>
-          Generate new key
-        </button>
+        {isAdmin ? (
+          <button onClick={createKey} className="btn-primary" style={{ marginBottom: 12 }}>
+            Generate new key
+          </button>
+        ) : (
+          <p style={{ color: "var(--text-dim)", fontSize: 13, marginTop: 0 }}>Only admins can create or revoke API keys.</p>
+        )}
         <table>
           <thead>
             <tr>
@@ -416,7 +433,7 @@ export default function Dashboard() {
                   <td>{new Date(k.createdAt).toLocaleDateString()}</td>
                   <td>{k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : "Never"}</td>
                   <td>
-                    {!k.revokedAt && (
+                    {!k.revokedAt && isAdmin && (
                       <button
                         onClick={() => openRevokeModal(k)}
                         className="btn-secondary"

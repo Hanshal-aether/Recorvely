@@ -1,17 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requirePermission, isResponse } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { generateApiKey } from "@/lib/apiKey";
 
-async function requireMerchantId() {
-  const session = await getServerSession(authOptions);
-  return (session?.user as any)?.merchantId as string | undefined;
-}
-
 export async function GET() {
-  const merchantId = await requireMerchantId();
-  if (!merchantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requirePermission("read");
+  if (isResponse(auth)) return auth;
+  const merchantId = auth.merchantId;
 
   const keys = await prisma.apiKey.findMany({
     where: { merchantId },
@@ -23,8 +18,10 @@ export async function GET() {
 }
 
 export async function POST() {
-  const merchantId = await requireMerchantId();
-  if (!merchantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // Only admins create keys: a key can send data into the workspace.
+  const auth = await requirePermission("manageKeys");
+  if (isResponse(auth)) return auth;
+  const merchantId = auth.merchantId;
 
   // The raw key is only ever returned here, at creation time. It is not
   // retrievable again - only the hash lives in the database from now on.
